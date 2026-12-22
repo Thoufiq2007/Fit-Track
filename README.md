@@ -19,3 +19,10 @@ Login and user roles, workout plans, reports, receipts, refunds, attendance corr
 tests, ER diagram, screenshots, project report, deployment.
 There is no authentication: run locally only.
 "# Fit-Track" 
+<img width="946" height="469" alt="Screenshot 2026-12-22 150509" src="https://github.com/user-attachments/assets/82fba98d-e438-482c-beab-56f2d6c0feff" />
+<img width="952" height="436" alt="Screenshot 2026-12-22 150720" src="https://github.com/user-attachments/assets/392b7240-2e0e-487e-a54f-57b2bf3dc988" />
+<img width="950" height="377" alt="Screenshot 2026-12-22 150739" src="https://github.com/user-attachments/assets/39dd0b09-b20c-4474-a4e1-fc8c2762a98b" />
+<img width="938" height="372" alt="Screenshot 2026-12-22 150759" src="https://github.com/user-attachments/assets/c732235e-ac10-4f2a-b7ca-bfa7a4b21c8c" />
+
+
+
