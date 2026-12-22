@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FitTrack</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f3f5f4;color:#17221d}
+header{background:#14503a;color:#fff;padding:12px 20px}
+main{padding:20px;max-width:1100px;margin:auto}
+button,input,select{font:inherit;padding:7px 10px;margin:3px;border:1px solid #9aa8a1;border-radius:4px}
+button{cursor:pointer;background:#fff;color:#14503a}
+table{border-collapse:collapse;width:100%;background:#fff}
+td,th{border-bottom:1px solid #ddd;padding:7px;text-align:left;white-space:nowrap}
+.wrap{overflow-x:auto}.stat{display:inline-block;background:#fff;padding:14px;margin:6px;min-width:150px}.stat b{display:block;font-size:1.6em}
+</style></head><body>
+<header><h2>FitTrack</h2><nav id="nav"></nav></header>
+<main><h3 id="title"></h3><form id="form"></form><p id="msg" role="status"></p><div class="wrap" id="out"></div></main>
+<script>
+const P={
+Dashboard:{url:'dashboard'},
+Members:{url:'members',f:'name email phone gender address emergencyContact dateOfBirth:date joiningDate:date height:number weight:number status',crud:1},
+Trainers:{url:'trainers',f:'name email phone specialization experience:number salary:number joiningDate:date status',crud:1},
+Plans:{url:'plans',f:'name durationDays:number price:number',crud:1},
+Memberships:{url:'memberships',f:'memberId:number planId:number startDate:date'},
+Attendance:{url:'attendance',post:'attendance/check-in',f:'memberId:number'},
+Payments:{url:'payments',f:'membershipId:number amount:number method reference'},
+Assignments:{url:'assignments',f:'memberId:number trainerId:number'}};
+let page,editId;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+async function api(url,method='GET',body){
+  const r=await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  const t=await r.text(),d=t?JSON.parse(t):null;
+  if(!r.ok)throw Error(d?.message||'Request failed');
+  return d;
+}
+function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b}
+async function run(fn){try{$('msg').textContent='';await fn()}catch(e){$('msg').textContent=e.message}}
+async function show(name){
+  page=P[name];editId=null;$('title').textContent=name;
+  $('form').innerHTML=page.f?page.f.split(' ').map(x=>{const[n,t='text']=x.split(':');
+    const o={gender:['Female','Male','Other'],status:['ACTIVE','INACTIVE'],method:['CASH','UPI','DEBIT_CARD','CREDIT_CARD','BANK_TRANSFER']}[n];
+    return o?`<select name="${n}" aria-label="${n}">${o.map(v=>`<option>${v}</option>`).join('')}</select>`
+      :`<label>${n} <input name="${n}" type="${t}" step="any"></label>`}).join('')+`<button>${name=='Attendance'?'Check in':'Save'}</button>`:'';
+  await run(load);
+}
+async function load(){
+  const d=await api(page.url),out=$('out');
+  if(!page.f){out.innerHTML=Object.entries(d).map(([k,v])=>`<div class="stat">${esc(k)}<b>${esc(v)}</b></div>`).join('');return}
+  if(!d.length){out.textContent='No records yet. Add one using the form above.';return}
+  const keys=Object.keys(d[0]);
+  out.innerHTML=`<table><tr>${keys.map(k=>`<th>${k}</th>`).join('')}<th></th></tr>${d.map(r=>`<tr>${keys.map(k=>`<td>${esc(r[k])}</td>`).join('')}<td></td></tr>`).join('')}</table>`;
+  d.forEach((r,i)=>{const cell=out.querySelectorAll('tr')[i+1].lastChild;
+    if(page.crud){cell.append(button('Edit',()=>{editId=r.id;for(const e of $('form').elements)if(e.name)e.value=r[e.name]??''}),
+      button(page.url=='plans'?'Delete':'Deactivate',()=>confirm('Are you sure?')&&run(async()=>{await api(page.url+'/'+r.id,'DELETE');await load()})))}
+    if(page.url=='attendance'&&!r.checkOut)cell.append(button('Check out',()=>run(async()=>{await api(`attendance/${r.id}/check-out`,'PUT');await load()})));
+  });
+}
+$('form').onsubmit=e=>{e.preventDefault();run(async()=>{
+  const body=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v===''?null:v]));
+  await api(editId?page.url+'/'+editId:page.post||page.url,editId?'PUT':'POST',body);
+  e.target.reset();editId=null;await load();$('msg').textContent='Saved';
+})};
+Object.keys(P).forEach(n=>$('nav').append(button(n,()=>show(n))));
+show('Dashboard');
+</script></body></html>

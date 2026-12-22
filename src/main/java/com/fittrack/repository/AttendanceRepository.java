@@ -1,0 +1,7 @@
+package com.fittrack.repository;
+import com.fittrack.entity.Attendance;
+import java.util.*;
+import org.springframework.data.jpa.repository.JpaRepository;
+public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
+  boolean existsByMemberIdAndCheckOutIsNull(Long memberId);
+}
